@@ -45,6 +45,9 @@ test.describe('Does the site still work?', () => {
   test('Headers expected', async ({ page }) => {
 	const res = await page.goto(BASE_URL);
 	const headers = res?.headers();
+	if (!headers?.['x-pantheon-styx-hostname']) {
+		console.error('Response headers:', JSON.stringify(headers, null, 2));
+	}
 	expect(headers?.['x-pantheon-styx-hostname']).toBeDefined();
 	expect(headers?.['content-type']).toMatch(/text\/html/);
   });
