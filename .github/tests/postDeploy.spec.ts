@@ -2,6 +2,14 @@ import { test, expect } from '@playwright/test';
 
 const BASE_URL = process.env.BASE_URL || 'https://dev-cxr-satis-server.pantheonsite.io';
 
+// Pantheon's GCDN serves a bot challenge to CI browsers; the site's
+// bot-bypass token (set by .github/scripts/pantheon-bot-bypass.sh) skips it.
+const BYPASS_TOKEN = process.env.PANTHEON_BOT_BYPASS_TOKEN;
+const BYPASS_HEADER = process.env.PANTHEON_BOT_BYPASS_HEADER || 'x-pantheon-bot-bypass';
+if (BYPASS_TOKEN) {
+  test.use({ extraHTTPHeaders: { [BYPASS_HEADER]: BYPASS_TOKEN } });
+}
+
 test.describe('Does the site still work?', () => {
   test('Homepage renders without error', async ({ page }) => {
     const res = await page.goto(BASE_URL);

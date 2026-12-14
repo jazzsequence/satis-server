@@ -77,6 +77,14 @@ jobs:
           npm install -D playwright @playwright/test
           npx playwright install
 
+      - name: Install Terminus
+        uses: pantheon-systems/terminus-github-actions@v1.2.10
+        with:
+          pantheon-machine-token: ${{ secrets.TERMINUS_TOKEN }}
+
+      - name: Get Pantheon bot-bypass token
+        run: ${{ github.workspace }}/.github/scripts/pantheon-bot-bypass.sh ${{ secrets.SITE_ID }}
+
       - name: Run Playwright test
         env:
           BASE_URL: https://${{ secrets.SATIS_URL }}
