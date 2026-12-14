@@ -45,10 +45,13 @@ test.describe('Does the site still work?', () => {
   test('Headers expected', async ({ page }) => {
 	const res = await page.goto(BASE_URL);
 	const headers = res?.headers();
-	if (!headers?.['x-pantheon-styx-hostname']) {
+	// Pantheon's legacy CDN sent x-pantheon-styx-hostname; the next-generation
+	// (Cloudflare) GCDN sends x-styx-req-id instead. Either shows Pantheon served it.
+	const styx = headers?.['x-pantheon-styx-hostname'] ?? headers?.['x-styx-req-id'];
+	if (!styx) {
 		console.error('Response headers:', JSON.stringify(headers, null, 2));
 	}
-	expect(headers?.['x-pantheon-styx-hostname']).toBeDefined();
+	expect(styx).toBeDefined();
 	expect(headers?.['content-type']).toMatch(/text\/html/);
   });
 
