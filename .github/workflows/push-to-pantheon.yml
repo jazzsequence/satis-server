@@ -48,6 +48,8 @@ jobs:
           composer config -g use-github-api false
 
       - name: Composer dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: composer install
 
       - name: Push to Pantheon
