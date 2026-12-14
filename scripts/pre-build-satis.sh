@@ -63,20 +63,28 @@ function patch_satis_json_from_github_release() {
 
    echo "Getting release for $package_name for tag $tag..."
 
-   RELEASE_DATA=$(curl -s "https://api.github.com/repos/$repo_url/releases/tags/$tag")
-   TAG_FROM_API=$(echo "$RELEASE_DATA" | jq -r '.tag_name')
+   # Authenticate when a token is available. Unauthenticated API calls share a
+   # 60 requests/hour limit per IP, which GitHub-hosted runners often exhaust,
+   # and the rate-limit response has no .assets for jq to iterate over.
+   local curl_args=(-sS -H "Accept: application/vnd.github+json")
+   if [ -n "${GITHUB_TOKEN:-}" ]; then
+       curl_args+=(-H "Authorization: Bearer $GITHUB_TOKEN")
+   fi
+
+   RELEASE_DATA=$(curl "${curl_args[@]}" "https://api.github.com/repos/$repo_url/releases/tags/$tag")
+   TAG_FROM_API=$(echo "$RELEASE_DATA" | jq -r '.tag_name // empty')
+
+   if [ -z "$TAG_FROM_API" ]; then
+       echo "No release found for tag $tag in $package_name: $(echo "$RELEASE_DATA" | jq -r '.message // "unknown error"')"
+       exit 1
+   fi
 
    if [ -z "$asset_name_pattern" ]; then
        # if no pattern, assume package name is the asset name
        asset_name_pattern="${package_name##*/}.zip"
    fi
 
-   ZIP_URL=$(echo "$RELEASE_DATA" | jq -r --arg pattern "$asset_name_pattern" '.assets[] | select(.name | test($pattern; "i")) | .browser_download_url')
-
-   if [ -z "$TAG_FROM_API" ] || [ "$TAG_FROM_API" == "null" ]; then
-       echo "No release found for tag $tag in $package_name"
-       exit 1
-   fi
+   ZIP_URL=$(echo "$RELEASE_DATA" | jq -r --arg pattern "$asset_name_pattern" '(.assets // [])[] | select(.name | test($pattern; "i")) | .browser_download_url')
 
    if [ -z "$ZIP_URL" ] || [ "$ZIP_URL" == "null" ]; then
        echo "No zip asset found for $package_name with pattern $asset_name_pattern"

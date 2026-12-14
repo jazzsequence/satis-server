@@ -48,6 +48,8 @@ jobs:
           composer config -g use-github-api false
 
       - name: Composer dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: composer install
 
       - name: Push to Pantheon
@@ -76,6 +78,14 @@ jobs:
         run: |
           npm install -D playwright @playwright/test
           npx playwright install
+
+      - name: Install Terminus
+        uses: pantheon-systems/terminus-github-actions@v1.2.10
+        with:
+          pantheon-machine-token: ${{ secrets.TERMINUS_TOKEN }}
+
+      - name: Get Pantheon bot-bypass token
+        run: ${{ github.workspace }}/.github/scripts/pantheon-bot-bypass.sh ${{ secrets.SITE_ID }}
 
       - name: Run Playwright test
         env:

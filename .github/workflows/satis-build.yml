@@ -29,9 +29,13 @@ jobs:
           ssh-private-key: ${{ secrets.SSH_KEY }}
 
       - name: Install Composer dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: composer install --no-dev --optimize-autoloader
 
       - name: Build Satis
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: composer build-satis
 
       - name: Commit and push changes
